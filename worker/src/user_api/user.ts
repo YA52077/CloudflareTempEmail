@@ -6,6 +6,7 @@ import utils, { checkCfTurnstile, getJsonSetting, checkUserPassword, getUserRole
 import { CONSTANTS } from "../constants";
 import { GeoData, UserInfo, UserSettings } from "../models";
 import { sendMail } from "../mails_api/send_mail_api";
+import { deleteAddressWithData } from '../common';
 
 export default {
     verifyCode: async (c: Context<HonoCustomType>) => {
@@ -214,5 +215,69 @@ export default {
         return c.json({
             jwt: jwt
         })
+    },
+    changePassword: async (c: Context<HonoCustomType>) => {
+        const msgs = i18n.getMessagesbyContext(c);
+        const { user_id } = c.get('userPayload');
+        const { current_password, new_password } = await c.req.json();
+        if (!current_password || !new_password) {
+            return c.text(msgs.InvalidEmailOrPasswordMsg, 400);
+        }
+        const dbPassword = await c.env.DB.prepare(
+            `SELECT password FROM users WHERE id = ?`
+        ).bind(user_id).first<string>('password');
+        if (!dbPassword) {
+            return c.text(msgs.UserNotFoundMsg, 400);
+        }
+        if (dbPassword !== current_password) {
+            return c.text(msgs.InvalidEmailOrPasswordMsg, 400);
+        }
+        try {
+            checkUserPassword(new_password);
+            const { success } = await c.env.DB.prepare(
+                `UPDATE users SET password = ? WHERE id = ?`
+            ).bind(new_password, user_id).run();
+            if (!success) {
+                return c.text(msgs.FailedUpdatePasswordMsg, 500);
+            }
+            return c.json({ success: true });
+        } catch (error) {
+            return c.text(`${msgs.FailedUpdatePasswordMsg}: ${(error as Error).message}`, 500);
+        }
+    },
+    deleteAccount: async (c: Context<HonoCustomType>) => {
+        const msgs = i18n.getMessagesbyContext(c);
+        const { user_id, user_email } = c.get('userPayload');
+        const { current_password, confirm_user_email, confirm_username } = await c.req.json();
+        const normalizedConfirmValue = `${confirm_user_email || confirm_username || ''}`.trim();
+        const normalizedUsername = `${user_email}`.split('@')[0];
+        if (!current_password || !normalizedConfirmValue) {
+            return c.text(msgs.InvalidEmailOrPasswordMsg, 400);
+        }
+        if (normalizedConfirmValue !== user_email && normalizedConfirmValue !== normalizedUsername) {
+            return c.text(msgs.InvalidEmailOrPasswordMsg, 400);
+        }
+        const dbPassword = await c.env.DB.prepare(
+            `SELECT password FROM users WHERE id = ?`
+        ).bind(user_id).first<string>('password');
+        if (!dbPassword) {
+            return c.text(msgs.UserNotFoundMsg, 400);
+        }
+        if (dbPassword !== current_password) {
+            return c.text(msgs.InvalidEmailOrPasswordMsg, 400);
+        }
+        const { results } = await c.env.DB.prepare(
+            `SELECT a.id, a.name FROM address a JOIN users_address ua ON ua.address_id = a.id WHERE ua.user_id = ?`
+        ).bind(user_id).all<{ id: number; name: string }>();
+        for (const row of results || []) {
+            await deleteAddressWithData(c, row.name, row.id);
+        }
+        await c.env.DB.prepare(`DELETE FROM user_passkeys WHERE user_id = ?`).bind(user_id).run();
+        await c.env.DB.prepare(`DELETE FROM user_roles WHERE user_id = ?`).bind(user_id).run();
+        const { success } = await c.env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user_id).run();
+        if (!success) {
+            return c.text(msgs.FailedDeleteUserMsg, 500);
+        }
+        return c.json({ success: true });
     },
 }

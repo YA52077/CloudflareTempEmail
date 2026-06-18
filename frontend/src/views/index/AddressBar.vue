@@ -1,37 +1,29 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useScopedI18n } from '@/i18n/app'
-import { useRouter } from 'vue-router'
 import { User, ExchangeAlt } from '@vicons/fa'
 
 import { useGlobalState } from '../../store'
 import { api } from '../../api'
-import Login from '../common/Login.vue'
-import TelegramAddress from './TelegramAddress.vue'
-import LocalAddress from './LocalAddress.vue'
 import AddressManagement from '../user/AddressManagement.vue'
-import { getRouterPathWithLang } from '../../utils'
 import AddressSelect from '../../components/AddressSelect.vue'
 import AddressCredentialModal from '../../components/AddressCredentialModal.vue'
-
-const router = useRouter()
+import LocalAddress from './LocalAddress.vue'
+import TelegramAddress from './TelegramAddress.vue'
 
 const {
-    jwt, settings, showAddressCredential, userJwt,
-    isTelegram, addressPassword
+    jwt,
+    settings,
+    showAddressCredential,
+    userJwt,
+    isTelegram,
+    addressPassword,
 } = useGlobalState()
-
-const { locale, t } = useScopedI18n('views.index.AddressBar')
 
 const showAddressManage = ref(false)
 
-const onUserLogin = async () => {
-    await router.push(getRouterPathWithLang("/user", locale.value))
-}
-
 onMounted(async () => {
-    await api.getSettings();
-});
+    await api.getSettings()
+})
 </script>
 
 <template>
@@ -46,14 +38,16 @@ onMounted(async () => {
                         <n-button class="address-manage" size="small" tertiary type="primary"
                             @click="showAddressManage = true">
                             <n-icon :component="ExchangeAlt" />
-                            {{ t('addressManage') }}
+                            地址管理
                         </n-button>
                     </template>
                 </AddressSelect>
             </n-alert>
         </div>
-        <div v-else-if="isTelegram">
-            <TelegramAddress />
+        <div v-else-if="isTelegram" class="center">
+            <n-card :bordered="false" embedded style="max-width: 900px; width: 100%;">
+                <TelegramAddress />
+            </n-card>
         </div>
         <div v-else-if="userJwt" class="center">
             <n-card :bordered="false" embedded style="max-width: 900px; width: 100%;">
@@ -61,24 +55,20 @@ onMounted(async () => {
             </n-card>
         </div>
         <div v-else class="center">
-            <n-card :bordered="false" embedded style="max-width: 600px;">
+            <n-card :bordered="false" embedded style="max-width: 720px; width: 100%;">
                 <n-alert v-if="jwt" type="warning" :show-icon="false" :bordered="false" closable>
-                    <span>{{ t('fetchAddressError') }}</span>
+                    <span>邮箱地址凭证无效或邮箱地址不存在，也可能是网络连接异常，请稍后再尝试。</span>
                 </n-alert>
-                <Login />
-                <n-divider />
-                <n-button @click="onUserLogin" type="primary" block secondary strong>
+                <n-empty description="请先在首页登录账号，再继续管理邮箱地址。">
                     <template #icon>
                         <n-icon :component="User" />
                     </template>
-                    {{ t('userLogin') }}
-                </n-button>
+                </n-empty>
             </n-card>
         </div>
         <AddressCredentialModal v-model:show="showAddressCredential" :address="settings.address" :jwt="jwt"
             :address-password="addressPassword" />
-        <n-modal v-model:show="showAddressManage" preset="card" :title="t('addressManage')"
-            style="width: 720px;">
+        <n-modal v-model:show="showAddressManage" preset="card" title="地址管理" style="width: 720px;">
             <TelegramAddress v-if="isTelegram" />
             <AddressManagement v-else-if="userJwt" />
             <LocalAddress v-else />
@@ -109,5 +99,4 @@ onMounted(async () => {
     flex: 0 0 auto;
     white-space: nowrap;
 }
-
 </style>

@@ -4,7 +4,7 @@ import { Jwt } from 'hono/utils/jwt'
 import { isAddressCountLimitReached } from "../utils"
 import { unbindTelegramByAddress } from '../telegram_api/common';
 import i18n from '../i18n';
-import { updateAddressUpdatedAt, commonGetUserRole, hideObjectFields } from '../common';
+import { updateAddressUpdatedAt, commonGetUserRole, hideObjectFields, deleteAddressWithData } from '../common';
 
 const UserBindAddressModule = {
     bind: async (c: Context<HonoCustomType>) => {
@@ -168,6 +168,22 @@ const UserBindAddressModule = {
         return c.json({
             jwt: jwt
         })
+    },
+    deleteOwnedAddress: async (c: Context<HonoCustomType>) => {
+        const msgs = i18n.getMessagesbyContext(c);
+        const { user_id } = c.get('userPayload');
+        const { address_id } = c.req.param();
+        if (!address_id || !user_id) {
+            return c.text(msgs.InvalidAddressOrUserTokenMsg, 400)
+        }
+        const address = await c.env.DB.prepare(
+            `SELECT a.name FROM address a JOIN users_address ua ON ua.address_id = a.id WHERE a.id = ? AND ua.user_id = ?`
+        ).bind(address_id, user_id).first<string>('name');
+        if (!address) {
+            return c.text(msgs.AddressNotBindedMsg, 400)
+        }
+        const success = await deleteAddressWithData(c, address, Number(address_id));
+        return c.json({ success });
     },
     transferAddress: async (c: Context<HonoCustomType>) => {
         const msgs = i18n.getMessagesbyContext(c);

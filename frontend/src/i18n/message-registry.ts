@@ -406,6 +406,10 @@ export const MESSAGE_REGISTRY = {
       "en": "About",
       "zh": "关于"
     },
+    "accountReadyEyebrow": {
+      "en": "Account Ready",
+      "zh": "账号已就绪"
+    },
     "accountSettings": {
       "en": "Account Settings",
       "zh": "账户"
@@ -430,6 +434,14 @@ export const MESSAGE_REGISTRY = {
       "en": "Query",
       "zh": "查询"
     },
+    "registerSuccessDescription": {
+      "en": "Your account has been created. Sign in with the account you just registered, then create or bind your mailbox from the next step.",
+      "zh": "你的账号已创建成功。请使用刚注册的账号登录，然后在下一步创建或绑定邮箱地址。"
+    },
+    "registerSuccessTitle": {
+      "en": "Registration completed",
+      "zh": "注册已完成"
+    },
     "s3Attachment": {
       "en": "S3 Attachment",
       "zh": "S3附件"
@@ -445,6 +457,14 @@ export const MESSAGE_REGISTRY = {
     "sendmail": {
       "en": "Send Mail",
       "zh": "发送邮件"
+    },
+    "setupDescription": {
+      "en": "You are now signed in. Create a new mailbox or bind an existing address to continue into the mailbox workspace.",
+      "zh": "你已登录成功。请先创建一个新的邮箱地址，或绑定已有地址，然后继续进入邮箱工作台。"
+    },
+    "setupTitle": {
+      "en": "Create your first mailbox",
+      "zh": "创建你的第一个邮箱地址"
     },
     "webhookSettings": {
       "en": "Webhook Settings",
@@ -740,13 +760,45 @@ export const MESSAGE_REGISTRY = {
       "en": "Mail verification is disabled or register is disabled, cannot reset password, please contact administrator",
       "zh": "未开启邮箱验证或未开启注册功能，无法重置密码，请联系管理员"
     },
+    "confirmPassword": {
+      "en": "Confirm Password",
+      "zh": "确认密码"
+    },
+    "confirmPasswordPlaceholder": {
+      "en": "Re-enter password",
+      "zh": "再次输入密码"
+    },
     "email": {
       "en": "Email",
       "zh": "邮箱"
     },
+    "emailPlaceholder": {
+      "en": "Enter your email",
+      "zh": "请输入邮箱"
+    },
     "forgotPassword": {
       "en": "Forgot Password",
       "zh": "忘记密码"
+    },
+    "landingBrand": {
+      "en": "Mail Workspace",
+      "zh": "邮箱 Mail"
+    },
+    "landingLoginDescription": {
+      "en": "Sign in to your account first, then continue to create and manage your mailbox.",
+      "zh": "先登录你的账号，再继续创建并管理专属邮箱地址。"
+    },
+    "landingLoginTitle": {
+      "en": "Account Login",
+      "zh": "账号登录"
+    },
+    "landingRegisterDescription": {
+      "en": "Create your account first. After registration, sign in to continue with mailbox setup.",
+      "zh": "先创建账号。注册完成后请登录，再继续下一步邮箱配置。"
+    },
+    "landingRegisterTitle": {
+      "en": "Create Account",
+      "zh": "创建账户"
     },
     "login": {
       "en": "Login",
@@ -763,6 +815,14 @@ export const MESSAGE_REGISTRY = {
     "password": {
       "en": "Password",
       "zh": "密码"
+    },
+    "passwordMismatch": {
+      "en": "Passwords do not match",
+      "zh": "两次输入的密码不一致"
+    },
+    "passwordPlaceholder": {
+      "en": "Enter your password",
+      "zh": "请输入密码"
     },
     "pleaseCompleteTurnstile": {
       "en": "Please complete turnstile",
@@ -788,6 +848,10 @@ export const MESSAGE_REGISTRY = {
       "en": "Register",
       "zh": "注册"
     },
+    "registerSuccessLoginHint": {
+      "en": "Registration successful, please sign in with your new account",
+      "zh": "注册成功，请使用新账号登录"
+    },
     "resetPassword": {
       "en": "Reset Password",
       "zh": "重置密码"
@@ -799,6 +863,10 @@ export const MESSAGE_REGISTRY = {
     "verifyCode": {
       "en": "Verification Code",
       "zh": "验证码"
+    },
+    "verifyCodePlaceholder": {
+      "en": "Enter verification code",
+      "zh": "请输入验证码"
     },
     "verifyCodeSent": {
       "en": "Verification Code Sent, expires in {timeout} seconds",
@@ -1200,6 +1268,10 @@ export const MESSAGE_REGISTRY = {
       "en": "Open to auto login email link",
       "zh": "打开即可自动登录邮箱的链接"
     },
+    "loginRequired": {
+      "en": "Please sign in from the homepage before managing mailbox addresses.",
+      "zh": "请先在首页登录账号，再继续管理邮箱地址。"
+    },
     "ok": {
       "en": "OK",
       "zh": "确定"
@@ -1207,6 +1279,52 @@ export const MESSAGE_REGISTRY = {
     "userLogin": {
       "en": "User Login",
       "zh": "用户登录"
+    }
+  },
+  "views.index.HomeAuthHero": {
+    "aliasDescription": {
+      "en": "Use custom aliases under your domain and continue managing them after switching devices.",
+      "zh": "例如前缀 bbb 可接收 example.bbb@域名；别名只是在前缀前面加个“.”，且无需提前创建。"
+    },
+    "aliasTitle": {
+      "en": "Mailbox alias",
+      "zh": "邮箱别名"
+    },
+    "clientsDescription": {
+      "en": "Add your permanent mailbox to QQ Mail, Outlook, Apple Mail and other clients once setup is complete.",
+      "zh": "可像 QQ 邮箱、Outlook、Apple Mail 一样添加你的永久邮箱。"
+    },
+    "clientsTitle": {
+      "en": "Client access",
+      "zh": "客户端收发"
+    },
+    "heroDescription": {
+      "en": "Create a temporary mailbox or a long-term inbox and review message history in one place. After signing in, you can continue managing your mailbox on the next device.",
+      "zh": "创建临时邮箱或永久邮箱，集中查看收件记录，换设备也能继续管理。"
+    },
+    "heroTitle": {
+      "en": "Manage your mailbox after signing in",
+      "zh": "登录后管理你的邮箱"
+    },
+    "ownershipDescription": {
+      "en": "Mailbox ownership belongs to your account. Sign in at least once every 30 days to avoid automatic cleanup.",
+      "zh": "邮箱绑定账号，请至少每 30 天登录一次，否则账号和名下永久邮箱会自动清理。"
+    },
+    "ownershipTitle": {
+      "en": "Permanent ownership",
+      "zh": "永久归属"
+    },
+    "supportedDomains": {
+      "en": "Supported domains",
+      "zh": "支持域名邮箱"
+    },
+    "verificationDescription": {
+      "en": "Use account sign-in first, then quickly create or bind a mailbox for registration, testing, and isolated inbox scenarios.",
+      "zh": "为注册、测试、隔离收件快速生成地址，先登录账号后再继续创建邮箱。"
+    },
+    "verificationTitle": {
+      "en": "Quick verification",
+      "zh": "临时验证"
     }
   },
   "views.admin.SendBox": {

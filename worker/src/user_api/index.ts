@@ -21,6 +21,8 @@ api.delete('/user_api/mails/:id', user_mail_api.deleteMail);
 api.post('/user_api/login', user.login);
 api.post('/user_api/verify_code', user.verifyCode);
 api.post('/user_api/register', user.register);
+api.post('/user_api/change_password', user.changePassword);
+api.post('/user_api/delete_account', user.deleteAccount);
 
 // oauth2 api
 api.get('/user_api/oauth2/login_url', oauth2.getOauth2LoginUrl);
@@ -31,6 +33,7 @@ api.get('/user_api/bind_address', bind_address.getBindedAddresses);
 api.post('/user_api/bind_address', bind_address.bind);
 api.get('/user_api/bind_address_jwt/:address_id', bind_address.getBindedAddressJwt);
 api.post('/user_api/unbind_address', bind_address.unbind);
+api.delete('/user_api/address/:address_id', bind_address.deleteOwnedAddress);
 api.post('/user_api/transfer_address', bind_address.transferAddress);
 
 // passkey api

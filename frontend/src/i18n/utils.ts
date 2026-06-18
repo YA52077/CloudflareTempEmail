@@ -13,20 +13,12 @@ export const EMPTY_LOCALE_MESSAGES = Object.fromEntries(
 ) as Record<SupportedLocale, Record<string, never>>
 
 export const isSupportedLocale = (locale: unknown): locale is SupportedLocale => {
-  return typeof locale === 'string' && SUPPORTED_LOCALES.includes(locale as SupportedLocale)
+  return locale === 'zh'
 }
 
 export const resolveSupportedLocale = (locale: string | null | undefined): SupportedLocale | null => {
   if (!locale) return null
-  const normalizedLocale = locale.trim().toLowerCase()
-
-  for (const supportedLocale of SUPPORTED_LOCALES) {
-    if (supportedLocale.toLowerCase() === normalizedLocale) {
-      return supportedLocale
-    }
-  }
-
-  return null
+  return locale.trim().toLowerCase() === 'zh' ? 'zh' : null
 }
 
 export const matchSupportedLocale = (locale: string | null | undefined): SupportedLocale | null => {
@@ -53,23 +45,13 @@ export const getBrowserLocales = (): string[] => {
 }
 
 export const getStoredLocale = (): SupportedLocale | '' => {
-  if (typeof window === 'undefined') return ''
-
-  const locale = window.localStorage.getItem(PREFERRED_LOCALE_STORAGE_KEY)
-  return isSupportedLocale(locale) ? locale : ''
+  return 'zh'
 }
 
 export const getPreferredLocale = (
-  storedLocale: string | null | undefined,
-  browserLocales: string[] = [],
+  _storedLocale?: string | null | undefined,
+  _browserLocales: string[] = [],
 ): SupportedLocale => {
-  if (isSupportedLocale(storedLocale)) return storedLocale
-
-  for (const browserLocale of browserLocales) {
-    const matchedLocale = matchSupportedLocale(browserLocale)
-    if (matchedLocale) return matchedLocale
-  }
-
   return FALLBACK_LOCALE
 }
 
@@ -102,37 +84,12 @@ export const stripLocaleFromPath = (path: string): string => {
   return path
 }
 
-export const getPathWithLocale = (path: string, locale: SupportedLocale): string => {
+export const getPathWithLocale = (path: string, _locale: SupportedLocale = DEFAULT_LOCALE): string => {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
-  const basePath = stripLocaleFromPath(normalizedPath)
-
-  if (locale === DEFAULT_LOCALE) {
-    return basePath
-  }
-
-  if (basePath === '/') {
-    return `/${locale}/`
-  }
-
-  return `/${locale}${basePath}`
+  return stripLocaleFromPath(normalizedPath)
 }
 
-export const replaceLocaleInFullPath = (fullPath: string, locale: SupportedLocale): string => {
+export const replaceLocaleInFullPath = (fullPath: string, _locale: SupportedLocale = DEFAULT_LOCALE): string => {
   const { path, suffix } = splitPathSuffix(fullPath)
-  return `${getPathWithLocale(path, locale)}${suffix}`
-}
-
-const getLocaleAliasPath = (path: string, locale: SupportedLocale): string => {
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`
-  const basePath = stripLocaleFromPath(normalizedPath)
-
-  if (locale === DEFAULT_LOCALE) {
-    if (basePath === '/') {
-      return `/${locale}/`
-    }
-
-    return `/${locale}${basePath}`
-  }
-
-  return getPathWithLocale(basePath, locale)
+  return `${getPathWithLocale(path)}${suffix}`
 }

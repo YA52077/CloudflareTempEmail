@@ -155,11 +155,6 @@ const refreshAddressOptions = async () => {
             if (userChildren.length > 0) {
                 groups.push({ type: 'group', label: t('userAddresses'), children: userChildren });
             }
-            const userAddressSet = new Set(userChildren.map((item) => item.address));
-            const localChildren = buildLocalOptions(userAddressSet);
-            if (localChildren.length > 0) {
-                groups.push({ type: 'group', label: t('localAddresses'), children: localChildren });
-            }
         } else {
             const localChildren = buildLocalOptions();
             if (localChildren.length > 0) {

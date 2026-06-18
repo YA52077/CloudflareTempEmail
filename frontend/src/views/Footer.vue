@@ -1,16 +1,18 @@
 <script setup>
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useScopedI18n } from '@/i18n/app'
 import { useGlobalState } from '../store'
 import DOMPurify from 'dompurify'
+
+const route = useRoute()
 const { openSettings } = useGlobalState()
-
-
 const { t } = useScopedI18n('views.Footer')
-
+const showFooter = computed(() => route.path !== '/')
 </script>
 
 <template>
-    <div>
+    <div v-if="showFooter">
         <n-divider class="footer-divider" />
         <div style="text-align: center; padding: 20px">
             <n-space justify="center">
@@ -24,7 +26,6 @@ const { t } = useScopedI18n('views.Footer')
         </div>
     </div>
 </template>
-
 
 <style scoped>
 .footer-divider {

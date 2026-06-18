@@ -10,6 +10,8 @@
 
 ### Features
 
+- feat: |Frontend| Rework the homepage into an account-first login/register entry, add a reference-style landing screen with mobile support, and require sign-in before entering mailbox address creation; also remove the frontend language switcher and pin the UI to Chinese only
+
 ### Bug Fixes
 
 - fix: |AI Extract| Convert HTML-only mail bodies into compact readable text before sending them to Workers AI, preventing long templates from pushing verification codes past the 4000-character truncation window

@@ -1,449 +1,225 @@
 <script setup>
-import { ref, h, computed, onMounted } from 'vue'
-import { useScopedI18n } from '@/i18n/app'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { useIsMobile } from '../utils/composables'
-import {
-    DarkModeFilled, LightModeFilled, MenuFilled,
-    AdminPanelSettingsFilled, MonitorHeartFilled,
-    KeyboardArrowDownOutlined, OpenInNewOutlined
-} from '@vicons/material'
-import { GithubAlt, Language, User, Home } from '@vicons/fa'
+import { MenuFilled, RefreshFilled, SettingsFilled, ExitToAppFilled, ArrowBackIosNewFilled } from '@vicons/material'
+import { GithubAlt } from '@vicons/fa'
+import { useMessage, useNotification } from 'naive-ui'
 
 import { useGlobalState } from '../store'
 import { api } from '../api'
-import { getRouterPathWithLang, hashPassword } from '../utils'
-import { DEFAULT_LOCALE, isSupportedLocale, replaceLocaleInFullPath } from '../i18n/utils'
-import { getLocaleLabel, SUPPORTED_LOCALES } from '../i18n/locale-registry'
-import Turnstile from '../components/Turnstile.vue'
-import { NButton, NIcon } from 'naive-ui'
+import { getRouterPathWithLang } from '../utils'
 
 const message = useMessage()
 const notification = useNotification()
 
 const {
-    toggleDark, isDark, isTelegram, showAdminPage,
-    showAuth, auth, loading, openSettings, preferredLocale, userSettings
+    openSettings,
+    userSettings,
+    userJwt,
+    homeWorkspaceActions,
 } = useGlobalState()
 const route = useRoute()
 const router = useRouter()
-const isMobile = useIsMobile()
 
 const showMobileMenu = ref(false)
-const menuValue = computed(() => {
-    if (route.path.includes("user")) return "user";
-    if (route.path.includes("admin")) return "admin";
-    return "home";
-});
+const isHomePage = computed(() => route.path === '/')
+const version = import.meta.env.PACKAGE_VERSION ? `v${import.meta.env.PACKAGE_VERSION}` : ''
+const showGithubEntry = computed(() => {
+    if (isHomePage.value) return false
+    if (!openSettings.value.showGithub) return false
+    if (openSettings.value.showGithubForUser) return true
+    return !!userSettings.value.is_admin
+})
 
-const cfToken = ref('')
-const turnstileRef = ref(null)
+const menuItems = computed(() => [
+    // { key: 'home', label: '主页', path: '/' },
+    // { key: 'user', label: '用户', path: '/user' },
+    // { key: 'admin', label: 'Admin', path: '/admin' },
+])
 
-const authFunc = async () => {
-    try {
-        await api.fetch('/open_api/site_login', {
-            method: 'POST',
-            body: JSON.stringify({
-                password: await hashPassword(auth.value),
-                cf_token: cfToken.value
-            })
-        });
-        location.reload()
-    } catch (error) {
-        message.error(error.message || "error");
-        turnstileRef.value?.refresh?.();
-    }
+const showHomeWorkspaceActions = computed(() => {
+    return isHomePage.value && !!userJwt.value && !!homeWorkspaceActions.value?.primaryAction
+})
+
+const homeBrandTitle = computed(() => {
+    return openSettings.value.title || '邮箱 Mail'
+})
+
+const goTo = async (path) => {
+    showMobileMenu.value = false
+    await router.push(getRouterPathWithLang(path))
 }
-
-const languageOptions = SUPPORTED_LOCALES.map((locale) => ({
-    label: getLocaleLabel(locale),
-    value: locale,
-    key: locale,
-}))
-
-const currentLocaleLabel = computed(() => {
-    return languageOptions.find(opt => opt.value === locale.value)?.label || locale.value;
-});
-
-const { t, locale } = useScopedI18n('views.Header')
-
-const changeLocale = async (lang) => {
-    if (!isSupportedLocale(lang)) {
-        return;
-    }
-
-    const currentFullPath = route.fullPath;
-    const targetFullPath = replaceLocaleInFullPath(currentFullPath, lang);
-
-    if (lang === locale.value && targetFullPath === currentFullPath) {
-        showMobileMenu.value = false;
-        return;
-    }
-
-    if (lang === DEFAULT_LOCALE) {
-        preferredLocale.value = DEFAULT_LOCALE;
-    }
-
-    let localeSwitched = false;
-    try {
-        await router.push({ path: targetFullPath, force: true });
-        localeSwitched = router.currentRoute.value.fullPath === targetFullPath;
-        if (!localeSwitched) {
-            await router.replace({ path: targetFullPath, force: true });
-            localeSwitched = router.currentRoute.value.fullPath === targetFullPath;
-        }
-    } catch (error) {
-        console.error('Failed to switch locale', error);
-    } finally {
-        showMobileMenu.value = false;
-    }
-
-    if (localeSwitched) preferredLocale.value = lang;
-}
-
-const version = import.meta.env.PACKAGE_VERSION ? `v${import.meta.env.PACKAGE_VERSION}` : "";
-const showGithubForCurrentUser = computed(() => {
-    if (!openSettings.value.showGithub) return false;
-    if (openSettings.value.showGithubForUser) return true;
-    return showAdminPage.value;
-});
-
-const menuOptions = computed(() => [
-    {
-        label: () => h(NButton,
-            {
-                text: true,
-                size: "small",
-                type: menuValue.value == "home" ? "primary" : "default",
-                style: "width: 100%",
-                onClick: async () => {
-                    await router.push(getRouterPathWithLang('/', locale.value));
-                    showMobileMenu.value = false;
-                }
-            },
-            {
-                default: () => t('home'),
-                icon: () => h(NIcon, { component: Home })
-            }),
-        key: "home"
-    },
-    {
-        label: () => h(
-            NButton,
-            {
-                text: true,
-                size: "small",
-                type: menuValue.value == "user" ? "primary" : "default",
-                style: "width: 100%",
-                onClick: async () => {
-                    await router.push(getRouterPathWithLang("/user", locale.value));
-                    showMobileMenu.value = false;
-                }
-            },
-            {
-                default: () => t('user'),
-                icon: () => h(NIcon, { component: User }),
-            }
-        ),
-        key: "user",
-        show: !isTelegram.value
-    },
-    {
-        label: () => h(
-            NButton,
-            {
-                text: true,
-                size: "small",
-                type: menuValue.value == "admin" ? "primary" : "default",
-                style: "width: 100%",
-                onClick: async () => {
-                    loading.value = true;
-                    await router.push(getRouterPathWithLang('/admin', locale.value));
-                    loading.value = false;
-                    showMobileMenu.value = false;
-                }
-            },
-            {
-                default: () => "Admin",
-                icon: () => h(NIcon, { component: AdminPanelSettingsFilled }),
-            }
-        ),
-        show: showAdminPage.value,
-        key: "admin"
-    },
-    {
-        label: () => h(
-            NButton,
-            {
-                text: true,
-                size: "small",
-                style: "width: 100%",
-                onClick: () => { toggleDark(); showMobileMenu.value = false; }
-            },
-            {
-                default: () => isDark.value ? t('light') : t('dark'),
-                icon: () => h(
-                    NIcon, { component: isDark.value ? LightModeFilled : DarkModeFilled }
-                )
-            }
-        ),
-        key: "theme"
-    },
-    {
-        label: () => h(
-            NButton,
-            {
-                text: true,
-                size: "small",
-                style: "width: 100%",
-                tag: "a",
-                target: "_blank",
-                href: openSettings.value?.statusUrl,
-            },
-            {
-                default: () => t('status'),
-                icon: () => h(NIcon, { component: MonitorHeartFilled })
-            }
-        ),
-        show: !!openSettings.value?.statusUrl,
-        key: "status"
-    }
-]);
 
 useHead({
-    title: () => openSettings.value.title || t('title'),
+    title: () => openSettings.value.title || 'Mail 临时邮件',
     meta: [
-        { name: "description", content: openSettings.value.description || t('title') },
-    ]
-});
-
-const logoClickCount = ref(0);
-const logoClick = async () => {
-    if (route.path.includes("admin")) {
-        logoClickCount.value = 0;
-        return;
-    }
-    if (logoClickCount.value >= 5) {
-        logoClickCount.value = 0;
-        message.info("Change to admin Page");
-        loading.value = true;
-        await router.push(getRouterPathWithLang('/admin', locale.value));
-        loading.value = false;
-    } else {
-        logoClickCount.value++;
-    }
-    if (logoClickCount.value > 0) {
-        message.info(`Click ${5 - logoClickCount.value + 1} times to enter the admin page`);
-    }
-}
+        { name: 'description', content: openSettings.value.description || 'Mail 临时邮件' },
+    ],
+})
 
 onMounted(async () => {
-    await api.getOpenSettings(message, notification);
-    // make sure user_id is fetched
-    if (!userSettings.value.user_id) await api.getUserSettings(message);
-});
+    await api.getOpenSettings(message, notification)
+    if (!userSettings.value.user_id) await api.getUserSettings(message)
+})
 </script>
 
 <template>
-    <div>
-        <n-page-header>
-            <template #title>
-                <h3>{{ openSettings.title || t('title') }}</h3>
-            </template>
-            <template #avatar>
-                <div @click="logoClick">
-                    <n-avatar style="margin-left: 10px;" src="/logo.png" />
-                </div>
-            </template>
-            <template #extra>
-                <n-space align="center" class="header-extra">
-                    <n-menu v-if="!isMobile" mode="horizontal" :options="menuOptions" responsive />
-                    <n-button v-else :text="true" @click="showMobileMenu = !showMobileMenu">
-                        <template #icon>
-                            <n-icon :component="MenuFilled" />
-                        </template>
-                        {{ t('menu') }}
-                    </n-button>
-                    <n-dropdown v-if="!isMobile" :options="languageOptions" @select="changeLocale" trigger="click" class="header-locale-dropdown">
-                        <n-button text size="small" class="header-locale-button" style="padding: 0 10px;">
-                            <template #icon>
-                                <n-icon :component="Language" />
-                            </template>
-                            {{ currentLocaleLabel }}
-                            <n-icon :component="KeyboardArrowDownOutlined" style="margin-left: 4px;" />
-                        </n-button>
-                    </n-dropdown>
-                    <n-button
-                        v-if="!isMobile && showGithubForCurrentUser"
-                        text
-                        size="small"
-                        class="header-version-button"
-                        tag="a"
-                        target="_blank"
-                        href="https://github.com/dreamhunter2333/cloudflare_temp_email"
-                    >
-                        <template #icon>
-                            <n-icon :component="GithubAlt" />
-                        </template>
-                        {{ version || 'Github' }}
-                    </n-button>
-                </n-space>
-            </template>
-        </n-page-header>
-        <n-drawer v-model:show="showMobileMenu" placement="top" style="height: 100vh;">
-            <n-drawer-content :title="t('menu')" closable>
-                <n-menu :options="menuOptions" />
-                <div class="mobile-menu-actions">
-                    <n-dropdown :options="languageOptions" @select="changeLocale" trigger="click" class="header-locale-dropdown">
-                        <button type="button" class="mobile-menu-utility-button">
-                            <n-icon :component="Language" />
-                            <span class="mobile-menu-action-label">{{ currentLocaleLabel }}</span>
-                            <n-icon :component="KeyboardArrowDownOutlined" class="mobile-menu-action-arrow" />
-                        </button>
-                    </n-dropdown>
-                    <a
-                        v-if="showGithubForCurrentUser"
-                        class="mobile-menu-utility-button"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        href="https://github.com/dreamhunter2333/cloudflare_temp_email"
-                    >
-                        <n-icon :component="GithubAlt" />
-                        <span class="mobile-menu-action-label">{{ version || 'Github' }}</span>
-                        <n-icon :component="OpenInNewOutlined" class="mobile-menu-action-arrow" />
-                    </a>
-                </div>
-            </n-drawer-content>
-        </n-drawer>
-        <n-modal v-model:show="showAuth" :closable="false" :closeOnEsc="false" :maskClosable="false" preset="dialog"
-            :title="t('accessHeader')">
-            <p>{{ t('accessTip') }}</p>
-            <n-input v-model:value="auth" type="password" show-password-on="click" @keyup.enter="authFunc" />
-            <Turnstile ref="turnstileRef" v-if="openSettings.enableGlobalTurnstileCheck" v-model:value="cfToken" />
-            <template #action>
-                <n-button :loading="loading" @click="authFunc" type="primary">
-                    {{ t('ok') }}
+    <div class="header-shell" :class="{ 'header-shell--home': isHomePage }">
+        <div class="brand-block" @click="goTo('/')">
+            <n-avatar class="brand-avatar" src="/logo.png" />
+            <div class="brand-title">{{ isHomePage ? homeBrandTitle : (openSettings.title || 'Mail 临时邮件') }}</div>
+        </div>
+
+        <div v-if="showHomeWorkspaceActions" class="header-nav-wrap">
+            <div class="header-actions home-workspace-actions">
+                <n-button class="header-action-button" secondary type="primary" @click="homeWorkspaceActions.primaryAction?.()">
+                    <template #icon>
+                        <n-icon :component="homeWorkspaceActions.userSettingsActive ? ArrowBackIosNewFilled : RefreshFilled" />
+                    </template>
+                    {{ homeWorkspaceActions.primaryLabel }}
                 </n-button>
-            </template>
-        </n-modal>
+                <n-button class="header-action-button" secondary type="primary" @click="homeWorkspaceActions.openUserSettings?.()">
+                    <template #icon>
+                        <n-icon :component="SettingsFilled" />
+                    </template>
+                    用户设置
+                </n-button>
+                <n-button class="header-action-button" secondary type="primary" @click="homeWorkspaceActions.openLogout?.()">
+                    <template #icon>
+                        <n-icon :component="ExitToAppFilled" />
+                    </template>
+                    退出登录
+                    <span class="workspace-user">{{ homeWorkspaceActions.username }}</span>
+                </n-button>
+            </div>
+        </div>
+
+        <div v-else-if="!isHomePage" class="header-nav-wrap">
+            <div class="header-actions desktop-only">
+                <n-button v-for="item in menuItems" :key="item.key" text @click="goTo(item.path)">
+                    {{ item.label }}
+                </n-button>
+                <n-button v-if="showGithubEntry" text tag="a" target="_blank"
+                    href="https://github.com/YA52077/CloudflareTempEmail">
+                    <template #icon>
+                        <n-icon :component="GithubAlt" />
+                    </template>
+                    {{ version || 'Github' }}
+                </n-button>
+            </div>
+
+            <n-button text class="mobile-only" @click="showMobileMenu = true">
+                <template #icon>
+                    <n-icon :component="MenuFilled" />
+                </template>
+                菜单
+            </n-button>
+
+            <n-drawer v-model:show="showMobileMenu" placement="top" style="height: 100vh;">
+                <n-drawer-content title="菜单" closable>
+                    <div class="mobile-menu-list">
+                        <n-button v-for="item in menuItems" :key="item.key" block tertiary @click="goTo(item.path)">
+                            {{ item.label }}
+                        </n-button>
+                        <n-button v-if="showGithubEntry" block tertiary tag="a" target="_blank"
+                            href="https://github.com/YA52077/CloudflareTempEmail">
+                            {{ version || 'Github' }}
+                        </n-button>
+                    </div>
+                </n-drawer-content>
+            </n-drawer>
+        </div>
     </div>
 </template>
 
 <style scoped>
-.n-layout-header {
+.header-shell {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    width: calc(100vw - 32px);
+    max-width: 100%;
+    padding: 18px 24px 12px;
+    background: rgba(248, 251, 255, 0.86);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(219, 229, 240, 0.65);
+    box-sizing: border-box;
 }
 
-.header-extra {
-    align-items: center;
-    flex-wrap: nowrap;
+.header-shell--home {
+    padding: 18px 24px 12px;
 }
 
-.header-extra :deep(.n-space-item) {
-    display: flex;
-    align-items: center;
-}
-
-.header-locale-button {
+.brand-block {
     display: inline-flex;
     align-items: center;
-}
-
-.header-locale-button :deep(.n-button__content) {
-    display: inline-flex;
-    align-items: center;
-}
-
-.header-locale-button :deep(.n-icon) {
-    display: inline-flex;
-    align-items: center;
-}
-
-.header-version-button {
-    display: inline-flex;
-    align-items: center;
-}
-
-.header-version-button :deep(.n-button__content) {
-    display: inline-flex;
-    align-items: center;
-}
-
-.mobile-menu-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(128, 128, 128, 0.16);
-}
-
-.mobile-menu-utility-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 36px;
-    width: 100%;
-    min-width: 0;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-decoration: none;
-    opacity: 0.82;
+    gap: 14px;
     cursor: pointer;
 }
 
-.mobile-menu-action-label {
-    margin: 0 6px;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.brand-avatar {
+    --n-merged-size: 40px;
+    border-radius: 10px;
 }
 
-.mobile-menu-action-arrow {
-    flex: 0 0 auto;
-    margin-left: 2px;
+.brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
 }
 
-.n-alert {
-    margin-top: 10px;
-    margin-bottom: 10px;
-    text-align: center;
+.header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
 }
 
-.n-card {
-    margin-top: 10px;
+.home-workspace-actions {
+    justify-content: flex-end;
 }
 
-.center {
-    display: flex;
-    text-align: left;
-    place-items: center;
-    justify-content: center;
-    margin: 20px;
+.workspace-user {
+    margin-left: 8px;
+    color: #64748b;
+    font-size: 14px;
 }
 
-.n-form .n-button {
-    margin-top: 10px;
+.desktop-only {
+    display: inline-flex;
 }
 
-@media (max-width: 640px) {
-    :deep(.n-page-header__title) {
-        min-width: 0;
+.mobile-only {
+    display: none;
+}
+
+.mobile-menu-list {
+    display: grid;
+    gap: 12px;
+}
+
+@media (max-width: 768px) {
+    .header-shell,
+    .header-shell--home {
+        width: 100%;
+        padding: 16px 18px 0;
     }
 
-    :deep(.n-page-header__title h3) {
-        max-width: calc(100vw - 136px);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    .brand-title {
+        font-size: 16px;
+    }
+
+    .desktop-only {
+        display: none;
+    }
+
+    .mobile-only {
+        display: inline-flex;
     }
 }
 </style>

@@ -142,6 +142,14 @@ export const useGlobalState = createGlobalState(
             set: (v) => { _oauth2ClientIDSession.value = v; _oauth2ClientIDFallback.value = v; }
         });
         const browserFingerprint = ref('');
+        const homeWorkspaceActions = ref({
+            primaryAction: null,
+            primaryLabel: '刷新',
+            openUserSettings: null,
+            openLogout: null,
+            username: '',
+            userSettingsActive: false,
+        });
         return {
             isDark,
             toggleDark,
@@ -181,6 +189,7 @@ export const useGlobalState = createGlobalState(
             useSimpleIndex,
             addressPassword,
             browserFingerprint,
+            homeWorkspaceActions,
         }
     },
 )
